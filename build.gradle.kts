@@ -33,7 +33,7 @@ val slipstreamEnvironment = file(".env")
     .orEmpty()
 
 tasks.named<JavaExec>("run") {
-    listOf("SLIPSTREAM_KEYSTORE", "SLIPSTREAM_KEYSTORE_PASSWORD").forEach { name ->
+    listOf("SLIPSTREAM_KEYSTORE", "SLIPSTREAM_KEYSTORE_PASSWORD", "SLIPSTREAM_CLOUDFLARED").forEach { name ->
         slipstreamEnvironment[name]?.let { value -> environment(name, value) }
     }
 }
