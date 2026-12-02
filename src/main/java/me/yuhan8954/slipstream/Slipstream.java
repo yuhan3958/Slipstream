@@ -290,6 +290,7 @@ public class Slipstream {
         HttpsServer server = createHttpsServer();
 
         ShareController shares = new ShareController();
+        Runtime.getRuntime().addShutdownHook(new Thread(shares::close, "share-shutdown"));
         server.createContext("/", Slipstream::handleIndex);
         server.createContext("/share/", shares::handleLocal);
 
