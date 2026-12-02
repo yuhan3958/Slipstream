@@ -33,7 +33,15 @@ val slipstreamEnvironment = file(".env")
     .orEmpty()
 
 tasks.named<JavaExec>("run") {
-    listOf("SLIPSTREAM_KEYSTORE", "SLIPSTREAM_KEYSTORE_PASSWORD").forEach { name ->
+    listOf("SLIPSTREAM_KEYSTORE", "SLIPSTREAM_KEYSTORE_PASSWORD", "SLIPSTREAM_CLOUDFLARED").forEach { name ->
         slipstreamEnvironment[name]?.let { value -> environment(name, value) }
     }
 }
+
+val shareSmokeTest by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("me.yuhan8954.slipstream.ShareSessionSmokeTest")
+}
+
+tasks.check { dependsOn(shareSmokeTest) }

@@ -14,28 +14,36 @@ public final class SlipstreamControlWindow {
     private final List<String> addresses;
     private final Path downloadDirectory;
     private final Runnable stopServer;
+    private final ShareController shares;
     private final JLabel qrLabel = new JLabel("", SwingConstants.CENTER);
     private final JLabel urlLabel = new JLabel("", SwingConstants.CENTER);
 
-    private SlipstreamControlWindow(List<String> addresses, Path downloadDirectory, Runnable stopServer) {
+    private SlipstreamControlWindow(List<String> addresses, Path downloadDirectory, ShareController shares, Runnable stopServer) {
         this.addresses = addresses;
         this.downloadDirectory = downloadDirectory;
         this.stopServer = stopServer;
+        this.shares = shares;
     }
 
-    public static void show(List<String> addresses, Path downloadDirectory, Runnable stopServer) {
+    public static void show(List<String> addresses, Path downloadDirectory, ShareController shares, Runnable stopServer) {
         if (addresses.isEmpty()) {
             throw new IllegalArgumentException("At least one local address is required.");
         }
 
         SwingUtilities.invokeLater(() -> new SlipstreamControlWindow(
-                List.copyOf(addresses), downloadDirectory, stopServer
+                List.copyOf(addresses), downloadDirectory, shares, stopServer
         ).showWindow());
     }
 
     private void showWindow() {
         JFrame frame = new JFrame("Slipstream Control");
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent event) {
+                stopServer.run();
+            }
+        });
         frame.setLayout(new BorderLayout(10, 10));
 
         JComboBox<String> addressSelector = new JComboBox<>(addresses.toArray(String[]::new));
@@ -56,6 +64,11 @@ public final class SlipstreamControlWindow {
         JButton openDownloadsButton = new JButton("Open Downloads Folder");
         openDownloadsButton.addActionListener(event -> openDownloadsFolder(frame));
 
+        JButton localShare = new JButton("Send to Phone (LAN)");
+        localShare.addActionListener(event -> shares.show(frame, (String) addressSelector.getSelectedItem(), false));
+        JButton internetShare = new JButton("Send to Phone (Internet)");
+        internetShare.addActionListener(event -> shares.show(frame, (String) addressSelector.getSelectedItem(), true));
+
         JButton stopButton = new JButton("Stop Server");
         stopButton.addActionListener(event -> {
             int choice = JOptionPane.showConfirmDialog(
@@ -73,13 +86,19 @@ public final class SlipstreamControlWindow {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
         buttons.add(openDownloadsButton);
         buttons.add(stopButton);
+        JPanel sharing = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
+        sharing.add(localShare);
+        sharing.add(internetShare);
+        JPanel bottom = new JPanel(new GridLayout(2, 1));
+        bottom.add(sharing);
+        bottom.add(buttons);
 
         frame.add(topPanel, BorderLayout.NORTH);
         frame.add(centerPanel, BorderLayout.CENTER);
-        frame.add(buttons, BorderLayout.SOUTH);
+        frame.add(bottom, BorderLayout.SOUTH);
         refreshQr(addresses.getFirst());
         frame.pack();
-        frame.setMinimumSize(new Dimension(520, 460));
+        frame.setMinimumSize(new Dimension(560, 510));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
