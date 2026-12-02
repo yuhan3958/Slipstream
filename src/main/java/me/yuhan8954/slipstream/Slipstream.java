@@ -146,7 +146,7 @@ public class Slipstream {
                 <div id="status">파일을 선택해 주세요.</div>
             
                 <div class="footer">
-                  Slipstream v0.1 · Local Transfer
+                  Slipstream v0.2 · Local Transfer
                 </div>
               </main>
             
@@ -289,7 +289,9 @@ public class Slipstream {
 
         HttpsServer server = createHttpsServer();
 
+        ShareController shares = new ShareController();
         server.createContext("/", Slipstream::handleIndex);
+        server.createContext("/share/", shares::handleLocal);
 
         server.createContext("/api/upload", Slipstream::handleUpload);
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -298,7 +300,7 @@ public class Slipstream {
 
         System.out.println();
         System.out.println("====================================");
-        System.out.println("       SLIPSTREAM v0.1");
+        System.out.println("       SLIPSTREAM v0.2");
         System.out.println("====================================");
         System.out.println("Server port : " + PORT);
         System.out.println("Save folder : " + DOWNLOAD_DIR);
@@ -307,7 +309,8 @@ public class Slipstream {
 
         List<String> addresses = getAddresses();
         addresses.forEach(System.out::println);
-        SlipstreamControlWindow.show(addresses, DOWNLOAD_DIR, () -> {
+        SlipstreamControlWindow.show(addresses, DOWNLOAD_DIR, shares, () -> {
+            shares.close();
             server.stop(0);
             executor.shutdownNow();
             System.exit(0);
@@ -389,7 +392,7 @@ public class Slipstream {
         }
 
         httpExchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-        httpExchange.getResponseHeaders().set("Referer-Policy", "no-referer");
+        httpExchange.getResponseHeaders().set("Referrer-Policy", "no-referer");
         httpExchange.getResponseHeaders().set("Cache-Control", "no-store");
 
         byte[] content = HTML.getBytes(StandardCharsets.UTF_8);
