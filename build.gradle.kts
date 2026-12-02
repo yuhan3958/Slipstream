@@ -37,3 +37,11 @@ tasks.named<JavaExec>("run") {
         slipstreamEnvironment[name]?.let { value -> environment(name, value) }
     }
 }
+
+val shareSmokeTest by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("me.yuhan8954.slipstream.ShareSessionSmokeTest")
+}
+
+tasks.check { dependsOn(shareSmokeTest) }
